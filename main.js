@@ -44,8 +44,12 @@ document.addEventListener('DOMContentLoaded', function () {
     var pendingTypewriters = [];
 
     function finishLoading() {
-        preloader.classList.add('done');
         document.documentElement.classList.remove('no-scroll');
+        // Deep link to an accordion item (e.g. careers.html#independent-director):
+        // jump there instantly while the preloader still covers the page, so the
+        // visitor lands on the role instead of seeing the hero scroll away.
+        openAccordionFromHash(true);
+        preloader.classList.add('done');
         document.querySelectorAll('.fade-up, .reveal-line').forEach(function (el, i) {
             if (el.closest('.hero')) {
                 setTimeout(function () { el.classList.add('in-view'); }, 100 + i * 80);
@@ -56,10 +60,6 @@ document.addEventListener('DOMContentLoaded', function () {
         preloaderDone = true;
         pendingTypewriters.forEach(typeOut);
         pendingTypewriters = [];
-
-        // Deep link to an accordion item (e.g. careers.html#independent-director).
-        // Runs after the preloader so the page is scrollable.
-        setTimeout(openAccordionFromHash, 150);
     }
 
     /* ---------- Header scroll state ---------- */
@@ -159,7 +159,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     /* Open the accordion item named in the URL hash and scroll it into view. */
-    function openAccordionFromHash() {
+    function openAccordionFromHash(instant) {
         var id = decodeURIComponent(location.hash.slice(1));
         if (!id) return;
         var item = document.getElementById(id);
@@ -180,12 +180,12 @@ document.addEventListener('DOMContentLoaded', function () {
         var header = document.querySelector('header');
         var offset = (header ? header.offsetHeight : 0) + 20;
         if (window.lenis) {
-            window.lenis.scrollTo(item, { offset: -offset });
+            window.lenis.scrollTo(item, { offset: -offset, immediate: instant === true });
         } else {
-            window.scrollTo({ top: item.getBoundingClientRect().top + window.pageYOffset - offset, behavior: 'smooth' });
+            window.scrollTo({ top: item.getBoundingClientRect().top + window.pageYOffset - offset, behavior: instant === true ? 'auto' : 'smooth' });
         }
     }
-    window.addEventListener('hashchange', openAccordionFromHash);
+    window.addEventListener('hashchange', function () { openAccordionFromHash(false); });
 
     window.addEventListener('resize', function () {
         document.querySelectorAll('.accordion-item.active .accordion-panel').forEach(function (panel) {
