@@ -179,10 +179,22 @@ document.addEventListener('DOMContentLoaded', function () {
 
         var header = document.querySelector('header');
         var offset = (header ? header.offsetHeight : 0) + 20;
-        if (window.lenis) {
-            window.lenis.scrollTo(item, { offset: -offset, immediate: instant === true });
+        var top = Math.max(0, item.getBoundingClientRect().top + window.pageYOffset - offset);
+
+        if (instant === true) {
+            // Native jump first. Lenis measured the page while the preloader had it
+            // locked to 100vh (scroll limit 0) and only re-measures after a debounce,
+            // so make it re-measure now and sync to the new position.
+            window.scrollTo(0, top);
+            if (window.lenis) {
+                window.lenis.resize();
+                window.lenis.scrollTo(top, { immediate: true, force: true });
+            }
+        } else if (window.lenis) {
+            window.lenis.resize();
+            window.lenis.scrollTo(top, { force: true });
         } else {
-            window.scrollTo({ top: item.getBoundingClientRect().top + window.pageYOffset - offset, behavior: instant === true ? 'auto' : 'smooth' });
+            window.scrollTo({ top: top, behavior: 'smooth' });
         }
     }
     window.addEventListener('hashchange', function () { openAccordionFromHash(false); });
