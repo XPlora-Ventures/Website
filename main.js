@@ -56,6 +56,10 @@ document.addEventListener('DOMContentLoaded', function () {
         preloaderDone = true;
         pendingTypewriters.forEach(typeOut);
         pendingTypewriters = [];
+
+        // Deep link to an accordion item (e.g. careers.html#independent-director).
+        // Runs after the preloader so the page is scrollable.
+        setTimeout(openAccordionFromHash, 150);
     }
 
     /* ---------- Header scroll state ---------- */
@@ -146,9 +150,42 @@ document.addEventListener('DOMContentLoaded', function () {
                     item.classList.add('active');
                     panel.style.maxHeight = panel.scrollHeight + 'px';
                 }
+                // Keep the address bar in step so an open role's URL can be copied and shared.
+                if (item.id && history.replaceState) {
+                    history.replaceState(null, '', isActive ? location.pathname + location.search : '#' + item.id);
+                }
             });
         });
     });
+
+    /* Open the accordion item named in the URL hash and scroll it into view. */
+    function openAccordionFromHash() {
+        var id = decodeURIComponent(location.hash.slice(1));
+        if (!id) return;
+        var item = document.getElementById(id);
+        if (!item || !item.classList.contains('accordion-item')) return;
+
+        item.classList.add('in-view');
+        if (!item.classList.contains('active')) {
+            var group = item.closest('.accordion');
+            group.querySelectorAll('.accordion-item').forEach(function (other) {
+                other.classList.remove('active');
+                other.querySelector('.accordion-panel').style.maxHeight = 0;
+            });
+            item.classList.add('active');
+            var panel = item.querySelector('.accordion-panel');
+            panel.style.maxHeight = panel.scrollHeight + 'px';
+        }
+
+        var header = document.querySelector('header');
+        var offset = (header ? header.offsetHeight : 0) + 20;
+        if (window.lenis) {
+            window.lenis.scrollTo(item, { offset: -offset });
+        } else {
+            window.scrollTo({ top: item.getBoundingClientRect().top + window.pageYOffset - offset, behavior: 'smooth' });
+        }
+    }
+    window.addEventListener('hashchange', openAccordionFromHash);
 
     window.addEventListener('resize', function () {
         document.querySelectorAll('.accordion-item.active .accordion-panel').forEach(function (panel) {
@@ -160,6 +197,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function initScrollFx() {
         if (typeof Lenis !== 'undefined') {
             var lenis = new Lenis({ duration: 1.1, smoothWheel: true });
+            window.lenis = lenis;
             lenis.on('scroll', function () {
                 if (window.ScrollTrigger) ScrollTrigger.update();
             });
